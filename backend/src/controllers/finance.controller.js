@@ -1,3 +1,4 @@
+const {dispatcherRows}=require('../utils/dispatcherRevenue');
 const invoiceFees=require("../utils/invoiceAccountsFees");
 const payments=require("../utils/invoicePayments");
 const {
@@ -22,7 +23,8 @@ const calculateSettlementAmounts = (
   partners,
   dispatcherSplitsInput = [],
   dispatchers = [],
-  accountsPartnerId = null
+  accountsPartnerId = null,
+  usdRate = 0
 ) => {
   const dispatcherAmountPKR =
     dispatcherType === "ABSOLUTE"
@@ -38,27 +40,7 @@ const calculateSettlementAmounts = (
 
   const {partnerProfitPKR,partnerSplits}=allocatePartnerAmounts(totalAmountPKR,dispatcherAmountPKR,accountsAmountPKR,partners,accountsPartnerId);
 
-  const cleanedDispatcherSplits = (dispatcherSplitsInput || [])
-    .filter((split) => split.dispatcherId && Number(split.amount ?? split.amountPKR) > 0)
-    .map((split) => {
-      const dispatcher = dispatchers.find((d) => d.id === Number(split.dispatcherId));
-      return {
-        dispatcherId: Number(split.dispatcherId),
-        name: dispatcher?.name || split.name || "Dispatcher",
-        amountPKR: Number(split.amount ?? split.amountPKR ?? 0)
-      };
-    });
-
-  const dispatcherSplitsTotal = cleanedDispatcherSplits.reduce(
-    (sum, split) => sum + split.amountPKR,
-    0
-  );
-
-  if (dispatcherSplitsTotal > dispatcherAmountPKR + 1) {
-    throw new Error(
-      "Dispatcher split amounts cannot exceed the total amount given to dispatchers"
-    );
-  }
+  const cleanedDispatcherSplits=dispatcherRows(dispatcherSplitsInput,dispatchers,{type:dispatcherType,value:dispatcherValue,rate:usdRate,revenuePKR:totalAmountPKR,poolPKR:dispatcherAmountPKR});
 
   return {
     dispatcherAmountPKR,
@@ -252,7 +234,8 @@ const clearInvoice = async (req, res) => {
         branch.partners,
         dispatcherSplitsInput,
         branch.dispatchers,
-        accountsPartnerId
+        accountsPartnerId,
+        usdRate
       );
     } catch (err) {
       payments.fail(400,err.message);
@@ -363,7 +346,8 @@ const createManualSettlement = async (req, res) => {
         branch.partners,
         dispatcherSplitsInput,
         branch.dispatchers,
-        accountsPartnerId
+        accountsPartnerId,
+        usdRate
       );
     } catch (err) {
       return res.status(400).json({ message: err.message });
@@ -521,7 +505,8 @@ const updateSettlement = async (req, res) => {
         branch.partners,
         dispatcherSplitsInput,
         branch.dispatchers,
-        accountsPartnerId
+        accountsPartnerId,
+        usdRate
       );
     } catch (err) {
       return res.status(400).json({ message: err.message });

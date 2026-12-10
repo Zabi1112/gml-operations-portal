@@ -263,6 +263,8 @@ function SettlementView({ settlement, onClose }) {
               <thead>
                 <tr>
                   <th>Dispatcher</th>
+                  <th>Generated USD</th>
+                  <th>Commission USD</th>
                   <th>Amount PKR</th>
                 </tr>
               </thead>
@@ -271,6 +273,8 @@ function SettlementView({ settlement, onClose }) {
                 {dispatcherSplits.map((dispatcher, index) => (
                   <tr key={index}>
                     <td>{dispatcher.name}</td>
+                    <td>{dispatcher.generatedUSD != null ? "$"+Number(dispatcher.generatedUSD).toFixed(2) : "-"}</td>
+                    <td>{dispatcher.commissionUSD != null ? "$"+Number(dispatcher.commissionUSD).toFixed(2) : "-"}</td>
                     <td>{Number(dispatcher.amountPKR || 0).toLocaleString()}</td>
                   </tr>
                 ))}

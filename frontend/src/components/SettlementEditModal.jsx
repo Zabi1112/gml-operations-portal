@@ -14,7 +14,7 @@ export default function SettlementEditModal({settlement,dispatchers=[],partners=
   receiptCurrency:!settlement.invoiceId&&!settlement.invoiceAmountUSD?'PKR':'USD',totalAmountPKR:settlement.totalAmountPKR||0,
   platformFeeUSD:settlement.platformFeeUSD||0,accountsFeeReceivedUSD:receivedInvoiceFeeUSD(settlement),
   dispatcherType:settlement.dispatcherType||'PERCENTAGE',dispatcherValue:settlement.dispatcherValue||0,
-  dispatcherSplits:(settlement.dispatcherSplits||[]).map(r=>({dispatcherId:String(r.dispatcherId),amount:r.amountPKR})),
+  dispatcherSplits:(settlement.dispatcherSplits||[]).map(r=>({dispatcherId:String(r.dispatcherId),amount:r.amountPKR,...(r.generatedUSD!==undefined?{generatedUSD:r.generatedUSD}:{})})),
   accountsType:settlement.accountsType||'PERCENTAGE',accountsValue:settlement.accountsValue||0,accountsPartnerId:settlement.accountsPartnerId??'',
   accountantsSplits:accountantsSummary(settlement).splits,
   partners:(settlement.partnerSplits||[]).map(r=>({id:r.partnerId,name:r.name,percent:r.percent})),
@@ -49,7 +49,7 @@ export default function SettlementEditModal({settlement,dispatchers=[],partners=
  {settlement.invoiceId&&<>{field('accountsFeeReceivedUSD','Accountant fee included in this payment (USD)','number')}<p>Changing payment or accountant-fee USD reallocates invoice balances. Older carried-forward payments require invoice correction first; their rate, platform fee and shares remain editable.</p></>}
  <label>Payment method<select required value={form.paymentMethod} onChange={e=>set('paymentMethod',e.target.value)}><option value="">Select method</option>{knownMethods.map(m=><option key={m}>{m}</option>)}<option>Other</option></select></label>
  {form.paymentMethod==='Other'&&field('otherPaymentMethod','Other payment method')}{field('settlementDate','Payment date','date')}
- <h3>Dispatcher share</h3><DispatcherSplitEditor dispatchers={dispatcherOptions} dispatcherType={form.dispatcherType} dispatcherValue={form.dispatcherValue} onDispatcherTypeChange={v=>set('dispatcherType',v)} onDispatcherValueChange={v=>set('dispatcherValue',v)} dispatcherAmount={dispatcher} splits={form.dispatcherSplits} onSplitsChange={v=>set('dispatcherSplits',v)} formatCurrency={currency}/>
+ <h3>Dispatcher share</h3><DispatcherSplitEditor dispatchers={dispatcherOptions} dispatcherType={form.dispatcherType} dispatcherValue={form.dispatcherValue} onDispatcherTypeChange={v=>set('dispatcherType',v)} onDispatcherValueChange={v=>set('dispatcherValue',v)} dispatcherAmount={dispatcher} usdRate={form.receiptCurrency==='USD'?form.usdRate:0} revenuePKR={revenue} splits={form.dispatcherSplits} onSplitsChange={v=>set('dispatcherSplits',v)} formatCurrency={currency}/>
  <h3>Accounts Team deduction</h3><label>Type<select value={form.accountsType} onChange={e=>set('accountsType',e.target.value)}><option value="PERCENTAGE">Percentage</option><option value="ABSOLUTE">Amount in PKR</option></select></label>
  {field('accountsValue',form.accountsType==='PERCENTAGE'?'Accounts Team (%)':'Accounts Team (PKR)','number')}
  <label>Deduct from<select value={form.accountsPartnerId} onChange={e=>set('accountsPartnerId',e.target.value)}><option value="">Shared deduction before partner distribution</option>{form.partners.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>

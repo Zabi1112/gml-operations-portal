@@ -1,3 +1,4 @@
+const {dispatcherRows}=require('./dispatcherRevenue');
 const {allocatePartnerAmounts}=require('./settlementAllocation');
 const {archiveRevision,fail}=require('./adminRevisions');
 const payments=require('./invoicePayments');
@@ -14,13 +15,7 @@ function dispatcherCorrection(existing,body,dispatchers){
  if(!partners.length)fail(409,'This settlement has no saved partner distribution. Review it before correcting shares.');
  let allocation;try{allocation=allocatePartnerAmounts(revenue,amount,accounts,partners,existing.accountsPartnerId);}catch(error){fail(400,error.message);}
  if(!Array.isArray(body.dispatcherSplits))fail(400,'Invalid dispatcher splits.');
- const seen=new Set();
- const splits=body.dispatcherSplits.map(row=>{
-  const id=Number(row.dispatcherId),raw=Number(row.amount),dispatcher=dispatchers.find(d=>d.id===id);
-  if(!dispatcher||seen.has(id)||!Number.isFinite(raw)||raw<=0)fail(400,'Choose each dispatcher once and enter a positive amount.');
-  seen.add(id);return {dispatcherId:id,name:dispatcher.name,amountPKR:cents(raw)/100};
- });
- if(splits.reduce((sum,row)=>sum+cents(row.amountPKR),0)>cents(amount))fail(400,'Dispatcher splits exceed the dispatcher total.');
+ const splits=dispatcherRows(body.dispatcherSplits,dispatchers,{type,value,rate:existing.usdRate,revenuePKR:revenue,poolPKR:amount});
  return {dispatcherType:type,dispatcherValue:value,dispatcherAmountPKR:amount,dispatcherSplits:splits,partnerProfitPKR:allocation.partnerProfitPKR,partnerSplits:allocation.partnerSplits};
 }
 async function correctSettlement(db,id,body,userId){

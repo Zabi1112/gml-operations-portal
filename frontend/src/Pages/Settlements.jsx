@@ -576,6 +576,7 @@ const Settlements = () => {
                       setFormData((prev) => ({ ...prev, dispatcherValue: value }))
                     }
                     dispatcherAmount={calculatedAmounts.dispatcherAmount}
+                    usdRate={formData.dollarRate} revenuePKR={Number(formData.totalAmountPKR || 0)}
                     splits={formData.dispatcherSplits}
                     onSplitsChange={(splits) =>
                       setFormData((prev) => ({ ...prev, dispatcherSplits: splits }))

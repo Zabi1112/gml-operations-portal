@@ -1089,6 +1089,7 @@ function History() {
                         setSettlementForm({ ...settlementForm, dispatcherPercent: value })
                       }
                       dispatcherAmount={dispatcherAmountPKR}
+                      usdRate={usdRate} revenuePKR={settlementRevenuePKR}
                       splits={settlementForm.dispatcherSplits}
                       onSplitsChange={(splits) =>
                         setSettlementForm({ ...settlementForm, dispatcherSplits: splits })

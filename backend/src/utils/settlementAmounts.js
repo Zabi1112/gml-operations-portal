@@ -1,3 +1,4 @@
+const {dispatcherRows}=require('./dispatcherRevenue');
 const {fail}=require('./adminRevisions');
 const {allocatePartnerAmounts}=require('./settlementAllocation');
 const fees=require('./invoiceAccountsFees');
@@ -28,13 +29,7 @@ function distribution(body,amounts,partners,dispatchers){
  const accountsPartnerId=body.accountsPartnerId===''||body.accountsPartnerId==null?null:Number(body.accountsPartnerId);
  let allocation;try{allocation=allocatePartnerAmounts(amounts.revenuePKR,dispatcherAmountPKR,teamPKR,partners,accountsPartnerId);}catch(e){fail(400,e.message);}
  if(!Array.isArray(body.dispatcherSplits)||body.dispatcherSplits.length>100)fail(400,'Invalid dispatcher rows');
- const seen=new Set();
- const dispatcherSplits=body.dispatcherSplits.map(row=>{
-  const id=Number(row.dispatcherId),d=dispatchers.find(d=>d.id===id);
-  if(!d||seen.has(id))fail(400,'Choose each dispatcher once from this branch');seen.add(id);
-  return {dispatcherId:id,name:d.name,amountPKR:number(row.amount??row.amountPKR,'dispatcher amount',{positive:true,money:true})};
- });
- if(dispatcherSplits.reduce((s,r)=>s+cents(r.amountPKR),0)>cents(dispatcherAmountPKR))fail(400,'Dispatcher splits exceed the dispatcher total');
+ const dispatcherSplits=dispatcherRows(body.dispatcherSplits,dispatchers,{type:body.dispatcherType,value:body.dispatcherValue,rate:amounts.usdRate,revenuePKR:amounts.revenuePKR,poolPKR:dispatcherAmountPKR});
  const accountantsSplits=fees.accountantsSplits(body.accountantsSplits||[],amounts.accountantPKR);
  return {data:{dispatcherType:body.dispatcherType,dispatcherValue:Number(body.dispatcherValue),dispatcherAmountPKR,dispatcherSplits,accountsType:body.accountsType,accountsValue:Number(body.accountsValue),accountsPartnerId,accountsAmountPKR:(cents(teamPKR)+cents(amounts.accountantPKR))/100,partnerProfitPKR:allocation.partnerProfitPKR,partnerSplits:allocation.partnerSplits},accountantsSplits};
 }
