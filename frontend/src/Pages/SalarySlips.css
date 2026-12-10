@@ -66,3 +66,4 @@
   color: #786253;
   cursor: not-allowed;
 }
+.salary-fixed-toggle{display:flex!important;align-items:center;gap:8px}.salary-fixed-toggle input[type="checkbox"]{width:18px;min-width:18px;height:18px;margin:0;accent-color:#c44912}

@@ -4,7 +4,7 @@ const calculateSlip = (data) => {
   const dispatchAmountUSD = Number(data.dispatchAmountUSD || 0);
   const commissionPercent = Number(data.commissionPercent || 0);
   const usdRate = Number(data.usdRate || 0);
-  const fixedSalaryPKR = Number(data.fixedSalaryPKR || 0);
+  const fixedSalaryPKR = data.includeFixedSalary === false ? 0 : Number(data.fixedSalaryPKR || 0);
 
   const loanDeduction = Number(data.loanDeduction || 0);
   const advanceDeduction = Number(data.advanceDeduction || 0);

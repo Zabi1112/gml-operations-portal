@@ -37,7 +37,7 @@ const createSalarySlip = async (req, res) => {
         dispatchAmountUSD: Number(req.body.dispatchAmountUSD || 0),
         commissionPercent: Number(req.body.commissionPercent || 0),
         usdRate: Number(req.body.usdRate || 0),
-        fixedSalaryPKR: Number(req.body.fixedSalaryPKR || 0),
+        fixedSalaryPKR: req.body.includeFixedSalary === false ? 0 : Number(req.body.fixedSalaryPKR || 0),
 
         loanDeduction: Number(req.body.loanDeduction || 0),
         advanceDeduction: Number(req.body.advanceDeduction || 0),

@@ -7,6 +7,7 @@ function salaryData(body,calculate){
  if(!['FIXED','COMMISSION','FIXED_COMMISSION'].includes(data.salaryType))fail(400,'Invalid salary type');
  for(const key of ['employeeName','designation','cnic','dispatchCompany','notes'])data[key]=text(body[key],key,key==='employeeName');
  for(const key of ['dispatchAmountUSD','commissionPercent','usdRate','fixedSalaryPKR','loanDeduction','advanceDeduction','otherDeduction','bonus'])data[key]=money(body[key],key);
+ if(body.includeFixedSalary === false)data.fixedSalaryPKR=0;
  if(data.commissionPercent>100)fail(400,'Commission cannot exceed 100%');
  data.periodStart=new Date(date(body.periodStart));data.periodEnd=new Date(date(body.periodEnd));if(data.periodEnd<data.periodStart)fail(400,'Period end precedes start');
  return {...data,...calculate(data)};

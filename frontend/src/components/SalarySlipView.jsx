@@ -141,7 +141,7 @@ function SalarySlipView({ slip, onClose, onSaved, isPreview = false }) {
 
             {["FIXED", "FIXED_COMMISSION"].includes(slip.salaryType) && (
               <tr>
-                <td>Fixed Salary PKR</td>
+                <td>Fixed Salary PKR{Number(slip.fixedSalaryPKR || 0) === 0 ? " (not included)" : ""}</td>
                 <td>{Number(slip.fixedSalaryPKR || 0).toFixed(2)}</td>
               </tr>
             )}

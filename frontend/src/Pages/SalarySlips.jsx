@@ -27,6 +27,7 @@ function SalarySlips() {
     commissionPercent: 0,
     usdRate: 0,
     fixedSalaryPKR: 0,
+    includeFixedSalary: true,
     bonus: 0,
     loanDeduction: 0,
     advanceDeduction: 0,
@@ -78,6 +79,7 @@ function SalarySlips() {
       cnic: emp.cnic || "",
       salaryType: emp.salaryType || "FIXED",
       fixedSalaryPKR: Number(emp.fixedSalary || 0),
+      includeFixedSalary: true,
       commissionPercent: Number(emp.commission || 0)
     }));
   };
@@ -85,7 +87,7 @@ function SalarySlips() {
   const dispatchAmountUSD = Number(form.dispatchAmountUSD || 0);
   const commissionPercent = Number(form.commissionPercent || 0);
   const usdRate = Number(form.usdRate || 0);
-  const fixedSalaryPKR = Number(form.fixedSalaryPKR || 0);
+  const fixedSalaryPKR = form.includeFixedSalary === false ? 0 : Number(form.fixedSalaryPKR || 0);
   const bonus = Number(form.bonus || 0);
 
   const employeeShareUSD =
@@ -258,8 +260,10 @@ function SalarySlips() {
 
           {["FIXED", "FIXED_COMMISSION"].includes(form.salaryType) && (
             <div className="form-group">
+              <label className="salary-fixed-toggle"><input type="checkbox" checked={form.includeFixedSalary !== false} onChange={e=>setForm({...form,includeFixedSalary:e.target.checked})}/> Include fixed salary on this slip</label>
               <label>Fixed Salary PKR</label>
-              <input value={form.fixedSalaryPKR} readOnly />
+              <input value={fixedSalaryPKR} readOnly />
+              <small>{form.includeFixedSalary === false ? 'Fixed salary excluded for this slip. The employee salary setting stays unchanged.' : 'Uncheck for a slip without fixed salary.'}</small>
             </div>
           )}
 
