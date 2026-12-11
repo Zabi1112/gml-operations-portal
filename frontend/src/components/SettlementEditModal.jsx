@@ -1,3 +1,4 @@
+import {dispatcherPool} from "../finance/dispatcherRevenue";
 import {useState} from 'react';
 import axios from 'axios';
 import {API} from '../api';
@@ -28,7 +29,7 @@ export default function SettlementEditModal({settlement,dispatchers=[],partners=
  const total=form.receiptCurrency==='PKR'?round(form.totalAmountPKR):round((Number(form.invoiceAmountUSD)-Number(form.platformFeeUSD))*Number(form.usdRate));
  const accountantTotal=round(Number(form.accountsFeeReceivedUSD)*Number(form.usdRate));
  const revenue=round(total-accountantTotal);
- const dispatcher=round(form.dispatcherType==='ABSOLUTE'?form.dispatcherValue:revenue*Number(form.dispatcherValue)/100);
+ const dispatcher=dispatcherPool(form.dispatcherSplits,{type:form.dispatcherType,value:form.dispatcherValue,rate:form.usdRate,revenuePKR:revenue});
  const accounts=round(form.accountsType==='ABSOLUTE'?form.accountsValue:revenue*Number(form.accountsValue)/100);
  let preview={partnerSplits:[],partnerProfitPKR:0},previewError='';
  try{

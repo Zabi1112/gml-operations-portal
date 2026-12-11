@@ -1,4 +1,4 @@
-const {dispatcherRows}=require('../utils/dispatcherRevenue');
+const {dispatcherRows,dispatcherPool}=require('../utils/dispatcherRevenue');
 const invoiceFees=require("../utils/invoiceAccountsFees");
 const payments=require("../utils/invoicePayments");
 const {
@@ -26,10 +26,7 @@ const calculateSettlementAmounts = (
   accountsPartnerId = null,
   usdRate = 0
 ) => {
-  const dispatcherAmountPKR =
-    dispatcherType === "ABSOLUTE"
-      ? Number(dispatcherValue || 0)
-      : (totalAmountPKR * Number(dispatcherValue || 0)) / 100;
+  const dispatcherAmountPKR = dispatcherPool(dispatcherSplitsInput,{type:dispatcherType,value:dispatcherValue,rate:usdRate,revenuePKR:totalAmountPKR});
 
   let accountsAmountPKR = 0;
   if (accountsType === "ABSOLUTE") {

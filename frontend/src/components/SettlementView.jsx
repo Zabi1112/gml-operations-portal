@@ -273,7 +273,7 @@ function SettlementView({ settlement, onClose }) {
                 {dispatcherSplits.map((dispatcher, index) => (
                   <tr key={index}>
                     <td>{dispatcher.name}</td>
-                    <td>{dispatcher.generatedUSD != null ? "$"+Number(dispatcher.generatedUSD).toFixed(2) : "-"}</td>
+                    <td>{dispatcher.generatedUSD != null ? "$"+Number(dispatcher.generatedUSD).toFixed(2)+(dispatcher.grossRatePercent===2.5?" gross ? 2.5%":" service revenue (legacy)") : "-"}</td>
                     <td>{dispatcher.commissionUSD != null ? "$"+Number(dispatcher.commissionUSD).toFixed(2) : "-"}</td>
                     <td>{Number(dispatcher.amountPKR || 0).toLocaleString()}</td>
                   </tr>

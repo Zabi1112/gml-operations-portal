@@ -1,4 +1,4 @@
-const {dispatcherRows}=require('./dispatcherRevenue');
+const {dispatcherRows,dispatcherPool}=require('./dispatcherRevenue');
 const {fail}=require('./adminRevisions');
 const {allocatePartnerAmounts}=require('./settlementAllocation');
 const fees=require('./invoiceAccountsFees');
@@ -25,7 +25,8 @@ function distribution(body,amounts,partners,dispatchers){
   if(!['PERCENTAGE','ABSOLUTE'].includes(type)||(type==='PERCENTAGE'&&value>100))fail(400,'Invalid '+prefix+' type or percentage');
   return cents(type==='ABSOLUTE'?value:amounts.revenuePKR*value/100)/100;
  };
- const dispatcherAmountPKR=amountFor('dispatcher'),teamPKR=amountFor('accounts');
+ amountFor('dispatcher');
+ const dispatcherAmountPKR=dispatcherPool(body.dispatcherSplits,{type:body.dispatcherType,value:body.dispatcherValue,rate:amounts.usdRate,revenuePKR:amounts.revenuePKR}),teamPKR=amountFor('accounts');
  const accountsPartnerId=body.accountsPartnerId===''||body.accountsPartnerId==null?null:Number(body.accountsPartnerId);
  let allocation;try{allocation=allocatePartnerAmounts(amounts.revenuePKR,dispatcherAmountPKR,teamPKR,partners,accountsPartnerId);}catch(e){fail(400,e.message);}
  if(!Array.isArray(body.dispatcherSplits)||body.dispatcherSplits.length>100)fail(400,'Invalid dispatcher rows');

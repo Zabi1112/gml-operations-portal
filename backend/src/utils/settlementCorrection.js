@@ -1,4 +1,4 @@
-const {dispatcherRows}=require('./dispatcherRevenue');
+const {dispatcherRows,dispatcherPool}=require('./dispatcherRevenue');
 const {allocatePartnerAmounts}=require('./settlementAllocation');
 const {archiveRevision,fail}=require('./adminRevisions');
 const payments=require('./invoicePayments');
@@ -10,7 +10,7 @@ function dispatcherCorrection(existing,body,dispatchers){
  const feePKR=cents(feeUSD*Number(existing.usdRate||0));
  const revenue=(cents(existing.totalAmountPKR)-feePKR)/100;
  const accounts=(cents(existing.accountsAmountPKR)-feePKR)/100;
- const amount=cents(type==='ABSOLUTE'?value:revenue*value/100)/100;
+ const amount=dispatcherPool(body.dispatcherSplits,{type,value,rate:existing.usdRate,revenuePKR:revenue});
  const partners=(existing.partnerSplits||[]).map(row=>({id:row.partnerId,name:row.name,percent:row.percent}));
  if(!partners.length)fail(409,'This settlement has no saved partner distribution. Review it before correcting shares.');
  let allocation;try{allocation=allocatePartnerAmounts(revenue,amount,accounts,partners,existing.accountsPartnerId);}catch(error){fail(400,error.message);}

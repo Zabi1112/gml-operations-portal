@@ -1,3 +1,4 @@
+import {dispatcherPool} from "../finance/dispatcherRevenue";
 import DocumentEditModal from "../components/DocumentEditModal.jsx";
 import { paymentFeePreview, accountsTeamSummary, accountantsSummary } from "../finance/invoiceAccountsFees.js";
 import { useContext, useEffect, useState } from "react";
@@ -466,10 +467,7 @@ function History() {
   const settlementRevenuePKR = Math.round((invoiceAmountPKR - invoiceFeePKR) * 100) / 100;
   const dispatcherPercent = Number(settlementForm.dispatcherPercent || 0);
   const accountsValue = Number(settlementForm.accountsValue || 0);
-  const dispatcherAmountPKR =
-    settlementForm.dispatcherType === "ABSOLUTE"
-      ? dispatcherPercent
-      : (settlementRevenuePKR * dispatcherPercent) / 100;
+  const dispatcherAmountPKR = dispatcherPool(settlementForm.dispatcherSplits,{type:settlementForm.dispatcherType,value:dispatcherPercent,rate:usdRate,revenuePKR:settlementRevenuePKR});
 
   const accountsAmountPKR =
     settlementForm.accountsType === "PERCENTAGE"

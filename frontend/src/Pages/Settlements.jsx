@@ -1,3 +1,4 @@
+import {dispatcherPool} from "../finance/dispatcherRevenue";
 import {accountsTeamSummary, accountantsSummary} from "../finance/invoiceAccountsFees.js";
 import { useState, useEffect, useContext } from "react";
 import axios from "axios";
@@ -149,10 +150,7 @@ const Settlements = () => {
     const dispatcherValue = Number(formData.dispatcherValue) || 0;
     const accountsValue = Number(formData.accountsValue) || 0;
 
-    const dispatcherAmount =
-      formData.dispatcherType === "PERCENTAGE"
-        ? (totalAmount * dispatcherValue) / 100
-        : dispatcherValue;
+    const dispatcherAmount = dispatcherPool(formData.dispatcherSplits,{type:formData.dispatcherType,value:dispatcherValue,rate:formData.dollarRate,revenuePKR:totalAmount});
     const accountsAmount =
       formData.accountsType === "PERCENTAGE"
         ? (totalAmount * accountsValue) / 100
