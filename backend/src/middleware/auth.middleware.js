@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../utils/prisma");
 
-const protect = async (req, res, next) => {
+const authenticate = (attendance = false) => async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -29,6 +29,9 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ message: "User not active or not found" });
     }
 
+    if (user.role === 'STAFF' && !attendance) {
+      return res.status(403).json({message:'Staff accounts can only access attendance.'});
+    }
     req.user = user;
     next();
   } catch (error) {
@@ -47,6 +50,7 @@ const allowRoles = (...roles) => {
 };
 
 module.exports = {
-  protect,
+  protect: authenticate(),
+  protectAttendance: authenticate(true),
   allowRoles
 };

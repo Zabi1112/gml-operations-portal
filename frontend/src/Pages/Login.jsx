@@ -23,7 +23,7 @@ function Login() {
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
-      window.location.href = "/dashboard";
+      window.location.href = res.data.user.role === "STAFF" ? "/attendance" : "/dashboard";
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {

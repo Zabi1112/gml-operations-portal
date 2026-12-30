@@ -25,6 +25,7 @@ enum UserRole {
   MANAGER
   EDITOR
   VIEWER
+  STAFF
 }
 
 enum BillingType {

@@ -6,6 +6,7 @@ const register = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
+    if(role==='STAFF')return res.status(400).json({message:'Create staff through User Management with an employee link.'});
     const existingUser = await prisma.user.findUnique({
       where: { email }
     });

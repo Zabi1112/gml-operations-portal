@@ -19,7 +19,7 @@ const createUser = async (req, res) => {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    if(!await validEmployee(employeeId))return res.status(400).json({message:'Select an active employee.'});
+    if((role==='STAFF' && !employeeId) || !await validEmployee(employeeId))return res.status(400).json({message:'Select an active employee.'});
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
@@ -121,11 +121,14 @@ const deleteUser = async (req, res) => {
 const updateUser = async (req,res) => {
   try {
     const id=Number(req.params.id), {name,email,role}=req.body;
-    if(!Number.isSafeInteger(id)||id<1||typeof name!=="string"||!name.trim()||name.length>200||typeof email!=="string"||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!["ADMIN","MANAGER","EDITOR","VIEWER"].includes(role))
+    if(!Number.isSafeInteger(id)||id<1||typeof name!=="string"||!name.trim()||name.length>200||typeof email!=="string"||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!["ADMIN","MANAGER","EDITOR","VIEWER","STAFF"].includes(role))
       return res.status(400).json({message:"Enter a valid name, email and role"});
     if(id===req.user.id&&role!=="ADMIN")return res.status(400).json({message:"You cannot remove your own administrator access"});
     const current=await prisma.user.findUnique({where:{id}});
     if(!current)return res.status(404).json({message:"User not found"});
+    const link=req.body.employeeId===undefined?current.employeeId:req.body.employeeId;
+    if(role==='STAFF' && (!link || !await validEmployee(link)))
+      return res.status(400).json({message:'Link an active attendance employee for STAFF.'});
     const data={name:name.trim(),email:email.trim(),role};
     if(req.body.employeeId!==undefined){
       if(Number(req.body.employeeId)!==current.employeeId && !await validEmployee(req.body.employeeId))

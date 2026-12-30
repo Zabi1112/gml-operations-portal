@@ -1,8 +1,8 @@
 const router = require('express').Router();
 const db = require('../utils/prisma');
-const {protect,allowRoles} = require('../middleware/auth.middleware');
+const {protectAttendance,allowRoles} = require('../middleware/auth.middleware');
 const {clock,summarize,validPoint,distanceMeters} = require('../utils/attendance');
-router.use(protect);
+router.use(protectAttendance);
 const admin = allowRoles('ADMIN');
 const active = {isActive:true,branch:{isActive:true}};
 const handle = fn => async (req,res)=>{

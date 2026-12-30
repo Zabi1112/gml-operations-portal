@@ -15,6 +15,16 @@ function Layout({ title, children, allowNoBranch = false }) {
     window.location.href = "/login";
   };
 
+  if (user?.role === "STAFF") {
+    return <main style={{maxWidth:640,margin:"auto",padding:20}}>
+      <div className="topbar">
+        <div><p className="company-name">EAST WEST LOGISTICS LLC</p><h2>Attendance</h2></div>
+        <button className="logout" onClick={logout}>Logout</button>
+      </div>
+      {children}
+    </main>;
+  }
+
   const go = (path) => {
     window.location.href = path;
   };

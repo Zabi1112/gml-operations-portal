@@ -4,7 +4,7 @@ import PartnerAgreements from "./Pages/PartnerAgreements.jsx";
 import PublicPartnerAgreement from "./Pages/PublicPartnerAgreement.jsx";
 import SalesDepartment from "./Pages/SalesDepartment.jsx";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { BranchProvider } from "./context/BranchContext.jsx";
+import { BranchProvider, BranchContext } from "./context/BranchContext.jsx";
 import Login from "./Pages/Login.jsx";
 import Dashboard from "./Pages/Dashboard.jsx";
 import UserManagement from "./Pages/UserManagement.jsx";
@@ -29,6 +29,15 @@ import Attendance from "./Pages/Attendance.jsx";
 function App() {
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user"));
+
+  if (token && user?.role === "STAFF") {
+    return <BranchContext.Provider value={{selectedBranch:null}}>
+      <Routes>
+        <Route path="/attendance" element={<Attendance />} />
+        <Route path="*" element={<Navigate replace to="/attendance" />} />
+      </Routes>
+    </BranchContext.Provider>;
+  }
 
   return (
     <BranchProvider>

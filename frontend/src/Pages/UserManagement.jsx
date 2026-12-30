@@ -124,11 +124,12 @@ function UserManagement() {
           <option value="ADMIN">ADMIN</option>
           <option value="MANAGER">MANAGER</option>
           <option value="EDITOR">EDITOR</option>
+          <option value="STAFF">STAFF - Attendance only</option>
           <option value="VIEWER">VIEWER</option>
         </select>
 
         <label>Attendance employee
-          <select value={form.employeeId||""} onChange={e=>setForm({...form,employeeId:e.target.value})}>
+          <select required={form.role==="STAFF"} value={form.employeeId||""} onChange={e=>setForm({...form,employeeId:e.target.value})}>
             <option value="">No employee linked</option>
             {form.employeeId && !staff.some(e=>e.id===Number(form.employeeId)) && <option value={form.employeeId}>Employee #{form.employeeId}</option>}
             {staff.map(e=><option key={e.id} value={e.id} disabled={users.some(u=>u.id!==editingId && u.employeeId===e.id)}>{e.name} - {e.branch.branchName} (#{e.id})</option>)}
