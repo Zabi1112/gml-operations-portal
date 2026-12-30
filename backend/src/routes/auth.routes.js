@@ -11,7 +11,7 @@ const {
   allowRoles
 } = require("../middleware/auth.middleware");
 
-router.post("/register", register);
+router.post("/register", protect, allowRoles("ADMIN"), register);
 router.post("/login", login);
 
 router.get("/me", protect, (req, res) => {

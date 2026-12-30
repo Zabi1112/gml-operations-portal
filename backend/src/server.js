@@ -55,6 +55,7 @@ const registerRoutes = (prefix = "") => {
   app.use(`${prefix}/pay-statements`, payStatementRoutes);
   app.use(`${prefix}/contracts`, contractRoutes);
   app.use(`${prefix}/auth`, authRoutes);
+  app.use(`${prefix}/attendance`, require("./routes/attendance.routes"));
   app.use(`${prefix}/users`, userRoutes);
   app.use(`${prefix}/employees`, employeeRoutes);
   app.use(`${prefix}/drivers`, driverRoutes);

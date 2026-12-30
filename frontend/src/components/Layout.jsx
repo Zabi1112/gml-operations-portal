@@ -47,7 +47,7 @@ function Layout({ title, children, allowNoBranch = false }) {
         {["ADMIN", "MANAGER"].includes(user?.role) && <button onClick={() => go("/interviews")}>Interviews</button>}
         {["ADMIN", "MANAGER", "EDITOR"].includes(user?.role) && <button onClick={() => go("/sales")}>Sales Department</button>}
         {["ADMIN", "MANAGER"].includes(user?.role) && <button onClick={() => go("/hr-letters")}>HR Letters</button>}
-        <button>Attendance</button>
+        <button onClick={() => go("/attendance")}>Attendance</button>
         <button onClick={() => go("/employees")}>Staff</button>
         <button onClick={() => go("/companies")}>Companies</button>
 

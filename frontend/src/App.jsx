@@ -25,6 +25,7 @@ import Paychecks from "./Pages/Paychecks.jsx";
 import Contracts from "./Pages/Contracts.jsx";
 import PublicAgreement from "./Pages/PublicAgreement.jsx";
 
+import Attendance from "./Pages/Attendance.jsx";
 function App() {
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user"));
@@ -32,6 +33,7 @@ function App() {
   return (
     <BranchProvider>
       <Routes>
+        <Route path="/attendance" element={token ? <Attendance /> : <Navigate to="/login" />} />
         <Route path="/load-options" element={<LoadOptions />} />
         <Route path="/hr-letters" element={token && ["ADMIN", "MANAGER"].includes(user?.role) ? <HRLetters /> : <Navigate to={token ? "/dashboard" : "/login"} />} />
         <Route path="/partner-agreement/:token" element={<PublicPartnerAgreement />} />

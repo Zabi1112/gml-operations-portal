@@ -1,6 +1,12 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../utils/prisma");
 
+async function validEmployee(id) {
+  return !id || (Number.isSafeInteger(Number(id)) && await prisma.employee.findFirst({
+    where:{id:Number(id),isActive:true,branch:{isActive:true}},select:{id:true}
+  }));
+}
+
 const createUser = async (req, res) => {
   try {
     const { name, email, password, role, employeeId } = req.body;
@@ -13,6 +19,7 @@ const createUser = async (req, res) => {
       return res.status(400).json({ message: "User already exists" });
     }
 
+    if(!await validEmployee(employeeId))return res.status(400).json({message:'Select an active employee.'});
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
@@ -39,6 +46,7 @@ const createUser = async (req, res) => {
       user
     });
   } catch (error) {
+    if(error.code==='P2002')return res.status(409).json({message:'Email or employee already linked to a login.'});
     console.log(error);
     res.status(500).json({ message: "Server error" });
   }
@@ -53,6 +61,7 @@ const getUsers = async (req, res) => {
         name: true,
         email: true,
         role: true,
+        employeeId: true,
         isActive: true,
         createdAt: true
       }
@@ -118,6 +127,11 @@ const updateUser = async (req,res) => {
     const current=await prisma.user.findUnique({where:{id}});
     if(!current)return res.status(404).json({message:"User not found"});
     const data={name:name.trim(),email:email.trim(),role};
+    if(req.body.employeeId!==undefined){
+      if(Number(req.body.employeeId)!==current.employeeId && !await validEmployee(req.body.employeeId))
+        return res.status(400).json({message:'Select an active employee.'});
+      data.employeeId=req.body.employeeId?Number(req.body.employeeId):null;
+    }
     if(req.body.password) {
       if(typeof req.body.password!=="string"||req.body.password.length<8||Buffer.byteLength(req.body.password)>72)
         return res.status(400).json({message:"New passwords must contain at least 8 characters and at most 72 bytes"});
@@ -125,7 +139,7 @@ const updateUser = async (req,res) => {
     }
     const user=await prisma.user.update({where:{id},data,select:{id:true,name:true,email:true,role:true,isActive:true}});
     res.json({message:"User updated",user});
-  }catch(error){res.status(error.code==="P2002"?409:500).json({message:error.code==="P2002"?"Email already belongs to another user":"Unable to update user"});}
+  }catch(error){res.status(error.code==="P2002"?409:500).json({message:error.code==="P2002"?"Email or employee already linked to another user":"Unable to update user"});}
 };
 
 module.exports = {

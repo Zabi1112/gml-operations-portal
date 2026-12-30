@@ -1,0 +1,10 @@
+.attendance section{background:white;border:1px solid #eeddd2;border-radius:14px;padding:22px;margin:18px 0;overflow:auto;color:#163451}
+.attendance p{line-height:1.6;color:#516276;margin:12px 0}
+.attendance [role=alert]{color:#b42912}
+.attendance button{background:#ba430d;border:0;border-radius:8px;color:white;font-weight:600;padding:12px 20px;cursor:pointer}
+.attendance button:disabled{opacity:.55}
+.att-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.att-controls input,.att-controls select{padding:10px;border:1px solid #cad4df;border-radius:8px;background:white;width:auto}
+.attendance table{width:100%;border-collapse:collapse;white-space:nowrap;margin:16px 0 24px}
+.attendance td,.attendance th{padding:12px;text-align:left;border-bottom:1px solid #e7edf1}
+.attendance th{background:#fff2e7;color:#95370e}

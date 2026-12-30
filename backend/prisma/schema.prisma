@@ -52,6 +52,7 @@ model User {
 }
 
 model Branch {
+  attendanceOffice AttendanceOffice?
   invoiceSequence Int @default(0)
   salesExportPreference SalesExportPreference?
   quoConnection QuoConnection?
@@ -161,6 +162,7 @@ model InvoiceSettlement {
 }
 
 model Employee {
+  attendance Attendance[]
   id          Int      @id @default(autoincrement())
   branchId    Int
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -768,4 +770,28 @@ model SalesListContactBatch {
  leadCount Int
  createdAt DateTime @default(now()) @db.Timestamptz
  @@index([listId])
+}
+
+model AttendanceOffice {
+  branchId Int @id
+  branch Branch @relation(fields:[branchId],references:[id],onDelete:Cascade)
+  latitude Float
+  longitude Float
+  updatedBy Int
+  updatedAt DateTime @updatedAt
+}
+
+model Attendance {
+  inDistance Int?
+  outDistance Int?
+  inAccuracy Int?
+  outAccuracy Int?
+  employeeId Int
+  employee Employee @relation(fields:[employeeId], references:[id], onDelete:Restrict)
+  shiftDay String
+  recordedBy Int
+  checkIn DateTime? @db.Timestamptz(3)
+  checkOut DateTime? @db.Timestamptz(3)
+  leave Boolean @default(false)
+  @@id([employeeId,shiftDay])
 }
