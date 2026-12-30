@@ -35,7 +35,10 @@ const authenticate = (attendance = false) => async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return res.status(401).json({ message: "Not authorized, invalid token" });
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({ message: "Not authorized, invalid token" });
+    }
+    return res.status(503).json({ message: "Unable to check session. Please retry." });
   }
 };
 

@@ -1,3 +1,4 @@
+import { portalFetch } from "../session.js";
 
 import { useContext, useEffect, useState } from "react";
 import Layout from "../components/Layout";
@@ -8,7 +9,7 @@ import { speakingScore } from "../interviews/scoring";
 import "../interviews/interviews.css";
 const shareUrl = token => window.location.origin + "/interview/" + token;
 async function request(branchId, path = "", options = {}) {
-  const response = await fetch(API + "/interviews" + path + (path.includes("?") ? "&" : "?") + "branchId=" + branchId, { ...options, headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("token") } });
+  const response = await portalFetch(API + "/interviews" + path + (path.includes("?") ? "&" : "?") + "branchId=" + branchId, { ...options, headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("token") } });
   if (!response.ok) { const body = await response.json(); throw new Error(body.message || "Unable to load assessment."); }
   return response;
 }

@@ -1,3 +1,4 @@
+import { portalFetch } from "../session.js";
 import {messageFields} from './messageFields';
 import {API} from '../api';
 ﻿import {useCallback,useEffect,useState} from 'react';
@@ -8,7 +9,7 @@ export default function QuoMessages({branch}){
  const [data,setData]=useState({connection:null,lists:[],campaigns:[],worker:{online:false}}),[key,setKey]=useState(''),[sender,setSender]=useState(''),[listPage,setListPage]=useState(1);
  const [form,setForm]=useState({name:'',listId:'',template:''}),[preview,setPreview]=useState(null),[requestId,setRequestId]=useState(null),[campaign,setCampaign]=useState(null),[page,setPage]=useState(1),[confirmed,setConfirmed]=useState(false),[history,setHistory]=useState(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const request=useCallback(async(path='',options={})=>{const r=await fetch(API_URL()+path+(path.includes('?')?'&':'?')+'branchId='+branch.id,{...options,headers:{Authorization:'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'}});let body;try{body=await r.json();}catch{throw new Error('Unable to read the server response. Please retry.');}if(!r.ok)throw new Error(body.message||'Unable to complete the request.');return body;},[branch.id]);
+ const request=useCallback(async(path='',options={})=>{const r=await portalFetch(API_URL()+path+(path.includes('?')?'&':'?')+'branchId='+branch.id,{...options,headers:{Authorization:'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'}});let body;try{body=await r.json();}catch{throw new Error('Unable to read the server response. Please retry.');}if(!r.ok)throw new Error(body.message||'Unable to complete the request.');return body;},[branch.id]);
  const refresh=useCallback(async()=>{const next=await request('?listPage='+listPage);setData(next);},[request,listPage]);
  useEffect(()=>{if(!allowed)return;let alive=true;const update=()=>request('?listPage='+listPage).then(d=>{if(alive)setData(d);}).catch(e=>{if(alive)setError(e.message);});update();const timer=setInterval(()=>{if(!document.hidden)update();},10000);return()=>{alive=false;clearInterval(timer);};},[request,listPage,allowed]);
  useEffect(()=>{if(!campaign?.id)return;let alive=true;const update=()=>request('/campaigns/'+campaign.id+'?page='+page).then(c=>{if(alive)setCampaign(c);}).catch(e=>{if(alive)setError(e.message);});const timer=setInterval(()=>{if(!document.hidden)update();},10000);return()=>{alive=false;clearInterval(timer);};},[campaign?.id,page,request]);
