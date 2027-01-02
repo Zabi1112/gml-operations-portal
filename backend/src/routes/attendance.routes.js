@@ -69,6 +69,32 @@ router.get('/report',admin,handle(async(req,res)=>{
   res.json({office,staff:staff.map(({attendance,...person})=>({...person,...summarize(attendance)}))});
 }));
 
+const {Prisma}=require('@prisma/client');
+const historyMatch = row => ({equals:row.corrections ?? Prisma.DbNull});
+
+router.post('/late-exception',admin,handle(async(req,res,now)=>{
+  const {employeeId,branchId,shiftDay,checkIn,excused,reason}=req.body;
+  if(!Number.isSafeInteger(employeeId)||!Number.isSafeInteger(branchId)||typeof shiftDay!=='string'||
+     typeof excused!=='boolean'||typeof reason!=='string'||!reason.trim()||reason.length>500)
+    return res.status(400).json({message:'Select a shift and enter a reason (up to 500 characters).'});
+  const key={employeeId,shiftDay};
+  const row=await db.attendance.findUnique({where:{employeeId_shiftDay:key}});
+  if(!row?.checkIn || row.checkIn.toISOString()!==checkIn ||
+     !await db.employee.findFirst({where:{id:employeeId,branchId,...active},select:{id:true}}))
+    return res.status(409).json({message:'Shift unavailable or changed. Refresh attendance.'});
+  const day=summarize([row]).days[0];
+  if(excused ? !day.isLate : !day.excused)
+    return res.status(409).json({message:'This shift is no longer eligible. Refresh attendance.'});
+  const event={type:'late-exception',excused,reason:reason.trim(),adminId:req.user.id,
+    adminName:req.user.name,at:now.toISOString(),arrival:checkIn};
+  const result=await db.attendance.updateMany({
+    where:{...key,checkIn:row.checkIn,corrections:historyMatch(row)},
+    data:{corrections:[...(row.corrections||[]),event]}
+  });
+  if(!result.count)return res.status(409).json({message:'Shift changed. Refresh and try again.'});
+  res.sendStatus(204);
+}));
+
 router.post('/manual-check-in',admin,handle(async(req,res,now)=>{
   const {employeeId,branchId,date,time,reason,cameraVerified,previous}=req.body;
   if(!Number.isSafeInteger(employeeId)||!Number.isSafeInteger(branchId)||
@@ -94,7 +120,7 @@ router.post('/manual-check-in',admin,handle(async(req,res,now)=>{
   const corrections=[...(old?.corrections||[]),audit];
   if(old){
     const changed=await db.attendance.updateMany({
-      where:{...key,checkIn:old.checkIn,checkOut:old.checkOut},
+      where:{...key,checkIn:old.checkIn,checkOut:old.checkOut,corrections:historyMatch(old)},
       data:{checkIn,corrections,inDistance:null,inAccuracy:null}
     });
     if(!changed.count)return res.status(409).json({message:'Shift changed. Refresh and try again.'});

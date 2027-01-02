@@ -10,11 +10,14 @@ function clock(now) {
 function summarize(records) {
   let late = 0, leaves = 0;
   const days = [...records].sort((a,b)=>a.shiftDay.localeCompare(b.shiftDay)).map(row=>{
-    const isLate = !row.leave && row.checkIn > new Date(row.shiftDay+'T17:15:00+05:00');
+    const arrivedLate = !row.leave && row.checkIn > new Date(row.shiftDay+'T17:15:00+05:00');
+    const last = row.corrections?.at(-1);
+    const excused = arrivedLate && last?.type === 'late-exception' && last.excused === true;
+    const isLate = arrivedLate && !excused;
     let fine = 0;
     if (row.leave && ++leaves > 2) fine = 1500;
     if (isLate && ++late > 2) fine = 1000;
-    return {...row, isLate, fine};
+    return {...row, isLate, excused, fine};
   });
   return {days,late,leaves,total:days.reduce((sum,d)=>sum+d.fine,0)};
 }

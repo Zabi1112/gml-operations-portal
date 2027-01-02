@@ -38,6 +38,8 @@ test('staff cannot read reports, mark leave or register admins, and punch only a
  assert.ok(saved.checkIn.getTime()>=before);
  const manual=body=>call('/attendance/manual-check-in',{employeeId:7,branchId:1,date:'2025-02-01',time:'01:20',previous:null,reason:'Forgot',cameraVerified:true,...body});
  assert.equal((await manual()).status,403);
+ const excuse=()=>call('/attendance/late-exception',{employeeId:7,branchId:1,shiftDay:'2025-01-31',checkIn:'2025-01-31T20:20:00.000Z',excused:true,reason:'Approved'});
+ assert.equal((await excuse()).status,403);
  role='ADMIN';
  let old=null;
  t.mock.method(db.attendance,'findUnique',async()=>old);
@@ -52,9 +54,13 @@ test('staff cannot read reports, mark leave or register admins, and punch only a
  assert.equal((await manual({previous,time:'02:30'})).status,400);
  t.mock.method(db.attendance,'updateMany',async({data})=>{
    assert.equal(data.corrections.length,2);
-   assert.equal(data.corrections[1].previous,previous);
+   if(data.corrections[1].type==='late-exception'){
+     assert.deepEqual(Object.keys(data),['corrections']);
+     assert.equal(data.corrections[1].excused,true);
+   }else assert.equal(data.corrections[1].previous,previous);
    assert.equal('checkOut' in data,false);
    return {count:1};
  });
  assert.equal((await manual({previous,time:'01:10'})).status,200);
+ assert.equal((await excuse()).status,204);
 });

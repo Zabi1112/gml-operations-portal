@@ -60,6 +60,10 @@ export default function Attendance(){
         data.point={latitude,longitude,accuracy};
       }
       const result=await request(path,data);
+      if(path==='late-exception'){
+        setNotice('Late exception '+(data.excused?'approved':'removed')+' for '+data.shiftDay+'. Monthly fines recalculated.');
+        return;
+      }
       if(path==='manual-check-in'){
         setMonth(result.shiftDay.slice(0,7));
         setNotice('Check-in saved for shift '+result.shiftDay+'. Monthly fines recalculated.');
@@ -116,7 +120,7 @@ export default function Attendance(){
           save('manual-check-in',{...manual,employeeId:Number(employee),branchId:Number(branch)});
         }}>
           <h3>{shown[0].name} &middot; {manual.previous?'Correct check-in':'Missed check-in'}</h3>
-          <p>Use the actual arrival date in Pakistan. Arrivals before noon count toward the previous evening. {manual.previous&&'Recorded arrival: '+time(manual.previous)}</p>
+          <p>Changing the check-in time resets any late exception. Use the actual arrival date in Pakistan. Arrivals before noon count toward the previous evening. {manual.previous&&'Recorded arrival: '+time(manual.previous)}</p>
           <div className="att-controls">
             <label>Arrival date <input required type="date" max={me?.today} value={manual.date} onChange={e=>setManual({...manual,date:e.target.value})}/></label>
             <label>Pakistan time <input required type="time" value={manual.time} onChange={e=>setManual({...manual,time:e.target.value})}/></label>
@@ -134,7 +138,7 @@ export default function Attendance(){
         <table><thead><tr><th>Shift date</th><th>Employee</th><th>Check in</th><th>Check out</th><th>Status</th><th>Fine</th></tr></thead>
           <tbody>{shown.flatMap(p=>p.days.map(d=><tr key={p.id+d.shiftDay}>
             <td>{d.shiftDay}</td><td>{p.name}</td><td>{time(d.checkIn)} {d.inDistance!=null&&<small>({d.inDistance} m, +/- {d.inAccuracy} m)</small>}<br/>
-            {d.corrections?.length>0&&<details><summary>Manual check-in</summary>{d.corrections.map(c=><p key={c.at}>{c.adminName} (#{c.adminId}) on {time(c.at)} &middot; Camera verified<br/>{c.previous?time(c.previous):'Missing'} to {time(c.arrival)}<br/>{c.reason}</p>)}</details>}
+            {d.corrections?.length>0&&<details><summary>Attendance history</summary>{d.corrections.map(c=><p key={c.at}>{c.adminName} (#{c.adminId}) on {time(c.at)} &middot; {c.type==='late-exception'?(c.excused?'Late arrival excused':'Exception removed'):<>Camera verified<br/>{c.previous?time(c.previous):'Missing'} to {time(c.arrival)}</>}<br/>{c.reason}</p>)}</details>}
             {d.checkIn&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>{
               const local=new Date(Date.parse(d.checkIn)+5*3600000).toISOString();
               setEmployee(String(p.id));setNotice('');
@@ -142,7 +146,14 @@ export default function Attendance(){
               window.scrollTo({top:0,behavior:'smooth'});
             }}>Correct check-in</button>}
             </td><td>{time(d.checkOut)} {d.outDistance!=null&&<small>({d.outDistance} m, +/- {d.outAccuracy} m)</small>}</td>
-            <td>{d.leave?'Leave':d.isLate?'Late':'On time'} {d.leave&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>save('leave',{employeeId:p.id,branchId:branch,shiftDay:d.shiftDay,remove:true})}>Undo leave</button>}</td>
+            <td>{d.leave?'Leave':d.excused?'Excused':d.isLate?'Late':'On time'}
+            {(d.isLate||d.excused)&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>{
+              const reason=window.prompt((d.excused?'Remove exception':'Excuse late arrival')+' for '+p.name+' on '+d.shiftDay+'? Enter a reason.');
+              if(reason===null)return;
+              if(!reason.trim()||reason.length>500)return window.alert('Enter a reason of 1 to 500 characters.');
+              save('late-exception',{employeeId:p.id,branchId:Number(branch),shiftDay:d.shiftDay,checkIn:d.checkIn,excused:!d.excused,reason});
+            }}>{d.excused?'Undo exception':'Excuse late arrival'}</button>}
+            {d.leave&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>save('leave',{employeeId:p.id,branchId:branch,shiftDay:d.shiftDay,remove:true})}>Undo leave</button>}</td>
             <td>{money(d.fine)}</td></tr>))}</tbody></table>
       </section>)}
     </div>
