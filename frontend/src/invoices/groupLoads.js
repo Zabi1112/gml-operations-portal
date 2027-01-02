@@ -6,7 +6,10 @@ export function groupInvoiceLoads(loads = []) {
   if (!groups.has(key)) groups.set(key, {key, name: name || 'Driver not recorded', loads: []});
   groups.get(key).loads.push(load);
  }
- return [...groups.values()];
+ return [...groups.values()].map(group => ({...group, totalGross: group.loads.reduce((cents, load) => {
+  const amount = Number(load.loadAmount || 0);
+  return cents + (Number.isFinite(amount) ? Math.round(amount * 100) : 0);
+ }, 0) / 100}));
 }
 
 // The driver selected for a load takes precedence over older combined-name snapshots.

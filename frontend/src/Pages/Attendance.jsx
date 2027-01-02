@@ -18,6 +18,8 @@ export default function Attendance(){
   const admin=JSON.parse(localStorage.getItem('user'))?.role==='ADMIN';
   const {selectedBranch}=useContext(BranchContext);
   const branch=selectedBranch?.id;
+  const [manual,setManual]=useState(null);
+  const [notice,setNotice]=useState('');
   const [office,setOffice]=useState(undefined);
   const [me,setMe]=useState(null), [month,setMonth]=useState(''), [staff,setStaff]=useState([]);
   const [employee,setEmployee]=useState(''), [date,setDate]=useState('');
@@ -57,12 +59,19 @@ export default function Attendance(){
         if(path==='office'&&!window.confirm('Set this location as the center of the 100 m attendance area for '+selectedBranch.branchName+'? Accuracy is '+Math.ceil(accuracy)+' m.'))return;
         data.point={latitude,longitude,accuracy};
       }
-      await request(path,data);
+      const result=await request(path,data);
+      if(path==='manual-check-in'){
+        setMonth(result.shiftDay.slice(0,7));
+        setNotice('Check-in saved for shift '+result.shiftDay+'. Monthly fines recalculated.');
+        setManual(null);
+        return;
+      }
       if(path==='leave')setMonth(data.shiftDay.slice(0,7));
       else setMe(null);
     }catch(e){setError(e.response?.data?.message||e.message||'Unable to confirm attendance. Check the record before retrying.');}
     finally{setRefresh(v=>v+1);setBusy(false);}
   }
+  useEffect(()=>{setManual(null);},[branch,month]);
   const row=me?.row;
   const shown=staff.filter(p=>!employee||p.id===Number(employee));
   return <Layout title="Attendance" allowNoBranch>
@@ -87,7 +96,7 @@ export default function Attendance(){
         <p>Two paid leaves and two late arrivals per month. Each additional leave costs PKR 1,500 and each additional late arrival costs PKR 1,000. Apply deductions separately in payroll.</p>
         <div className="att-controls">
           <input aria-label="Report month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
-          <select aria-label="Employee" value={employee} onChange={e=>setEmployee(e.target.value)}>
+          <select aria-label="Employee" value={employee} onChange={e=>{setEmployee(e.target.value);setManual(null);setNotice("");}}>
             <option value="">All employees</option>
             {staff.map(p=><option key={p.id} value={p.id}>{p.name} (#{p.id})</option>)}
           </select>
@@ -97,13 +106,42 @@ export default function Attendance(){
           <label>Leave date <input type="date" value={date} max={me?.today} onChange={e=>setDate(e.target.value)}/></label>
           <button disabled={busy||!date} onClick={()=>save('leave',{employeeId:Number(employee),branchId:branch,shiftDay:date})}>Mark leave</button>
         </div>}
-        <p>Select an employee to mark leave. Unmarked days incur no fine.</p>
+        <p>Select an employee to record a missed check-in or mark leave. Unmarked days incur no fine.</p>
+        {notice&&<p role="status">{notice}</p>}
+        {employee&&shown[0]?.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>{
+          setNotice('');setManual({date:me?.shiftDay||'',time:'',previous:null,reason:'',cameraVerified:false});
+        }}>Add missed check-in</button>}
+        {manual&&shown[0]&&employee&&<form onSubmit={e=>{
+          e.preventDefault();
+          save('manual-check-in',{...manual,employeeId:Number(employee),branchId:Number(branch)});
+        }}>
+          <h3>{shown[0].name} &middot; {manual.previous?'Correct check-in':'Missed check-in'}</h3>
+          <p>Use the actual arrival date in Pakistan. Arrivals before noon count toward the previous evening. {manual.previous&&'Recorded arrival: '+time(manual.previous)}</p>
+          <div className="att-controls">
+            <label>Arrival date <input required type="date" max={me?.today} value={manual.date} onChange={e=>setManual({...manual,date:e.target.value})}/></label>
+            <label>Pakistan time <input required type="time" value={manual.time} onChange={e=>setManual({...manual,time:e.target.value})}/></label>
+            <label>Reason <input required maxLength={500} placeholder="Forgot to check in" value={manual.reason} onChange={e=>setManual({...manual,reason:e.target.value})}/></label>
+          </div>
+          <div className="att-controls">
+            <label><input type="checkbox" required checked={manual.cameraVerified} onChange={e=>setManual({...manual,cameraVerified:e.target.checked})}/> I verified this arrival against camera footage.</label>
+            <button disabled={busy}>Save check-in</button>
+            <button type="button" disabled={busy} onClick={()=>setManual(null)}>Cancel</button>
+          </div>
+        </form>}
         <table><thead><tr><th>Employee</th><th>Present</th><th>Late</th><th>Leaves</th><th>Deduction</th></tr></thead>
           <tbody>{shown.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.days.length-p.leaves}</td><td>{p.late}</td><td>{p.leaves}</td><td>{money(p.total)}</td></tr>)}</tbody></table>
         <h3>Shift records</h3>
         <table><thead><tr><th>Shift date</th><th>Employee</th><th>Check in</th><th>Check out</th><th>Status</th><th>Fine</th></tr></thead>
           <tbody>{shown.flatMap(p=>p.days.map(d=><tr key={p.id+d.shiftDay}>
-            <td>{d.shiftDay}</td><td>{p.name}</td><td>{time(d.checkIn)} {d.inDistance!=null&&<small>({d.inDistance} m, +/- {d.inAccuracy} m)</small>}</td><td>{time(d.checkOut)} {d.outDistance!=null&&<small>({d.outDistance} m, +/- {d.outAccuracy} m)</small>}</td>
+            <td>{d.shiftDay}</td><td>{p.name}</td><td>{time(d.checkIn)} {d.inDistance!=null&&<small>({d.inDistance} m, +/- {d.inAccuracy} m)</small>}<br/>
+            {d.corrections?.length>0&&<details><summary>Manual check-in</summary>{d.corrections.map(c=><p key={c.at}>{c.adminName} (#{c.adminId}) on {time(c.at)} &middot; Camera verified<br/>{c.previous?time(c.previous):'Missing'} to {time(c.arrival)}<br/>{c.reason}</p>)}</details>}
+            {d.checkIn&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>{
+              const local=new Date(Date.parse(d.checkIn)+5*3600000).toISOString();
+              setEmployee(String(p.id));setNotice('');
+              setManual({date:local.slice(0,10),time:local.slice(11,16),previous:d.checkIn,reason:'',cameraVerified:false});
+              window.scrollTo({top:0,behavior:'smooth'});
+            }}>Correct check-in</button>}
+            </td><td>{time(d.checkOut)} {d.outDistance!=null&&<small>({d.outDistance} m, +/- {d.outAccuracy} m)</small>}</td>
             <td>{d.leave?'Leave':d.isLate?'Late':'On time'} {d.leave&&p.isActive&&selectedBranch.isActive&&<button disabled={busy} onClick={()=>save('leave',{employeeId:p.id,branchId:branch,shiftDay:d.shiftDay,remove:true})}>Undo leave</button>}</td>
             <td>{money(d.fine)}</td></tr>))}</tbody></table>
       </section>)}

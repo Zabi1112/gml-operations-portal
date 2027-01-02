@@ -783,6 +783,7 @@ model AttendanceOffice {
 }
 
 model Attendance {
+  corrections Json?
   inDistance Int?
   outDistance Int?
   inAccuracy Int?

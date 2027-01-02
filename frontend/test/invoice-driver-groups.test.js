@@ -22,3 +22,13 @@ test('selected driver overrides legacy combined names, including string IDs',()=
  assert.equal(invoiceDriverName({driverId:99,driverName:'Historical driver'},drivers),'Historical driver');
  assert.equal(invoiceDriverName({},drivers),'');
 });
+
+test('driver gross subtotals sum only their loads in cents, including unassigned loads',()=>{
+ const groups=groupInvoiceLoads([
+  {driverId:1,driverName:'Alex',loadAmount:'1700.25',dispatchAmount:170.025},
+  {driverId:2,driverName:'Blake',loadAmount:800},
+  {driverId:1,driverName:'Alex',loadAmount:'299.85'},
+  {loadAmount:125.50}, {loadAmount:null}
+ ]);
+ assert.deepEqual(groups.map(g=>[g.name,g.totalGross]),[['Alex',2000.10],['Blake',800],['Driver not recorded',125.50]]);
+});

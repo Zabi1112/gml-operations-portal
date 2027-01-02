@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const express=require('express');
 const jwt=require('jsonwebtoken');
-const db={user:{findUnique(){}},employee:{findFirst(){}},attendance:{create(){}}};
+const db={user:{findUnique(){}},employee:{findFirst(){}},attendance:{create(){},findUnique(){},updateMany(){}}};
 require.cache[require.resolve('../src/utils/prisma')]={exports:db,loaded:true};
 test('staff cannot read reports, mark leave or register admins, and punch only as themselves',async t=>{
  process.env.JWT_SECRET='local-attendance-test';
@@ -14,7 +14,8 @@ test('staff cannot read reports, mark leave or register admins, and punch only a
  const server=app.listen(0,'127.0.0.1');
  await require('node:events').once(server,'listening');
  t.after(()=>server.close());
- t.mock.method(db.user,'findUnique',async()=>({id:2,employeeId:7,isActive:true,role:'STAFF'}));
+ let role='STAFF';
+ t.mock.method(db.user,'findUnique',async()=>({id:2,name:'Admin',employeeId:7,isActive:true,role}));
  t.mock.method(db.employee,'findFirst',async()=>({id:7,branch:{attendanceOffice:{latitude:32,longitude:74}}}));
  let saved;
  t.mock.method(db.attendance,'create',async({data})=>{saved=data;});
@@ -35,4 +36,25 @@ test('staff cannot read reports, mark leave or register admins, and punch only a
  assert.equal((await call('/attendance/punch',{employeeId:9,point:{latitude:32,longitude:74,accuracy:10},action:'in',checkIn:'2000-01-01'})).status,204);
  assert.equal(saved.employeeId,7);
  assert.ok(saved.checkIn.getTime()>=before);
+ const manual=body=>call('/attendance/manual-check-in',{employeeId:7,branchId:1,date:'2025-02-01',time:'01:20',previous:null,reason:'Forgot',cameraVerified:true,...body});
+ assert.equal((await manual()).status,403);
+ role='ADMIN';
+ let old=null;
+ t.mock.method(db.attendance,'findUnique',async()=>old);
+ assert.equal((await manual({cameraVerified:false})).status,400);
+ assert.equal((await manual({date:'2025-02-30'})).status,400);
+ assert.equal((await manual()).status,200);
+ assert.equal(saved.shiftDay,'2025-01-31');
+ assert.equal(saved.checkIn.toISOString(),'2025-01-31T20:20:00.000Z');
+ old={...saved,checkOut:new Date('2025-01-31T21:00:00Z')};
+ const previous=old.checkIn.toISOString();
+ assert.equal((await manual()).status,409);
+ assert.equal((await manual({previous,time:'02:30'})).status,400);
+ t.mock.method(db.attendance,'updateMany',async({data})=>{
+   assert.equal(data.corrections.length,2);
+   assert.equal(data.corrections[1].previous,previous);
+   assert.equal('checkOut' in data,false);
+   return {count:1};
+ });
+ assert.equal((await manual({previous,time:'01:10'})).status,200);
 });

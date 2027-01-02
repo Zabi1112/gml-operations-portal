@@ -32,7 +32,7 @@ router.get('/me',handle(async(req,res,now)=>{
   const {shiftDay,today}=clock(now);
   const employeeId=req.user.employeeId;
   const employee=employeeId && await db.employee.findFirst({where:{id:employeeId,...active},select:{name:true,branch:{select:{attendanceOffice:{select:{branchId:true}}}}}});
-  const row=employee && await db.attendance.findUnique({where:{employeeId_shiftDay:{employeeId,shiftDay}}});
+  const row=employee && await db.attendance.findUnique({where:{employeeId_shiftDay:{employeeId,shiftDay}},select:{checkIn:true,checkOut:true,leave:true}});
   res.json({shiftDay,today,name:employee?.name,configured:!!employee?.branch.attendanceOffice,row});
 }));
 
@@ -67,6 +67,41 @@ router.get('/report',admin,handle(async(req,res)=>{
     select:{id:true,name:true,isActive:true,attendance},orderBy:{name:'asc'}});
   const office=await db.attendanceOffice.findUnique({where:{branchId},select:{updatedAt:true}});
   res.json({office,staff:staff.map(({attendance,...person})=>({...person,...summarize(attendance)}))});
+}));
+
+router.post('/manual-check-in',admin,handle(async(req,res,now)=>{
+  const {employeeId,branchId,date,time,reason,cameraVerified,previous}=req.body;
+  if(!Number.isSafeInteger(employeeId)||!Number.isSafeInteger(branchId)||
+     !/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(date)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)||
+     cameraVerified!==true||typeof reason!=='string'||!reason.trim()||reason.length>500)
+    return res.status(400).json({message:'Enter the arrival date, time and reason, then confirm camera review.'});
+  const checkIn=new Date(date+'T'+time+':00+05:00');
+  if(!Number.isFinite(+checkIn)||checkIn>now||clock(checkIn).today!==date)
+    return res.status(400).json({message:'Enter a valid arrival in the past, in Pakistan time.'});
+  const {shiftDay}=clock(checkIn);
+  if(!await db.employee.findFirst({where:{id:employeeId,branchId,...active},select:{id:true}}))
+    return res.status(400).json({message:'Select an active employee in this branch.'});
+  const key={employeeId,shiftDay};
+  const old=await db.attendance.findUnique({where:{employeeId_shiftDay:key}});
+  if(old?.leave)return res.status(409).json({message:'Undo leave before recording an arrival.'});
+  if((old?.checkIn.toISOString()??null)!==previous)
+    return res.status(409).json({message:'Shift already recorded or changed. Refresh and use Correct check-in.'});
+  if(old?.checkOut && checkIn>old.checkOut)
+    return res.status(400).json({message:'Check-in cannot be after checkout.'});
+  if(old && +old.checkIn===+checkIn)return res.status(400).json({message:'This time is already recorded.'});
+  const audit={adminId:req.user.id,adminName:req.user.name,at:now.toISOString(),cameraVerified,
+    reason:reason.trim(),previous,arrival:checkIn.toISOString(),originalDistance:old?.inDistance,originalAccuracy:old?.inAccuracy};
+  const corrections=[...(old?.corrections||[]),audit];
+  if(old){
+    const changed=await db.attendance.updateMany({
+      where:{...key,checkIn:old.checkIn,checkOut:old.checkOut},
+      data:{checkIn,corrections,inDistance:null,inAccuracy:null}
+    });
+    if(!changed.count)return res.status(409).json({message:'Shift changed. Refresh and try again.'});
+  }else{
+    await db.attendance.create({data:{...key,checkIn,corrections,recordedBy:req.user.id}});
+  }
+  res.json({shiftDay});
 }));
 
 router.post('/leave',admin,handle(async(req,res,now)=>{

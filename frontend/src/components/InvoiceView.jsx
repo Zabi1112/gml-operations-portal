@@ -238,6 +238,11 @@ const InvoiceView = ({
                   </tr>
                 ))}
 
+                <tr className="invoice-driver-subtotal">
+                  <th colSpan="3" scope="row">{group.name} - Total gross</th>
+                  <td>${group.totalGross.toFixed(2)}</td>
+                  <td colSpan="2"></td>
+                </tr>
               </tbody>)}
               {loads.length === 0 && <tbody>
                 {loads.length === 0 && (
